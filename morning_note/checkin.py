@@ -126,13 +126,13 @@ def unlock_text(blob: dict[str, str], code: str) -> str:
 def handover_note(state: dict[str, Any]) -> str:
     missed = [check["label"] for check in state["checks"] if check["status"] == "missed"]
     lines = [
-        "LOCKED FAMILY HANDOVER",
-        "Made-up sample data. Not a real person.",
-        f"Person: {PERSON_NAME}",
-        f"Family contact: {FAMILY_NAME}",
-        "All three weekly check-ins were missed:",
-        *[f"- {label}" for label in missed],
-        "Please reach out in person. This note was prepared by Morning Note.",
+        "A note for the family",
+        "This is made-up sample data. Lina Park is not a real person.",
+        f"Please check on {PERSON_NAME}.",
+        f"This note is for {FAMILY_NAME}.",
+        "She missed all three weekly check-ins:",
+        *[f"{label}" for label in missed],
+        "Please reach out in person. Morning Note prepared this note.",
     ]
     return "\n".join(lines)
 
@@ -145,7 +145,7 @@ def prepare_handover(state: dict[str, Any], stamp: datetime) -> dict[str, Any]:
         "family": FAMILY_NAME,
         "sample": True,
         "public_status": (
-            f"A handover note is ready for {FAMILY_NAME}. "
+            f"A note for {FAMILY_NAME} is ready. "
             "It stays locked until a family member opens it."
         ),
         "blob": lock_text(note),

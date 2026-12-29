@@ -137,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             record_regen(agent_now())
             journal = run_morning(force=True)
-            log_event("manual_regen", "A visitor asked the agent to rewrite yesterday's journal.")
+            log_event("manual_regen", "Someone asked for yesterday's journal to be written again.")
             self._send(*_json_bytes(journal))
             return
         if path == "/api/checkin/reply":
@@ -152,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/checkin/advance":
             hours = int(payload.get("hours") or 24)
             add_demo_offset(hours * 3600)
-            log_event("demo_clock", f"Demo clock moved forward {hours} hours.")
+            log_event("demo_clock", "The sample week moved ahead by one day.")
             self._send(*_json_bytes({"checkin": tick(agent_now()), "status": status()}))
             return
         if path == "/api/handover/unlock":

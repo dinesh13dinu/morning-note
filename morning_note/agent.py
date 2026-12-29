@@ -9,7 +9,7 @@ from morning_note.checkin import tick as checkin_tick
 from morning_note.clock import isoformat, now, today_iso, yesterday_iso
 from morning_note.config import MORNING_HOUR, PERSON_NAME
 from morning_note.connector import discover
-from morning_note.journal import generate_journal, load_journal, seed_recent
+from morning_note.journal import JOURNAL_VERSION, generate_journal, load_journal, seed_recent
 from morning_note.store import path_for, read_json, write_json
 
 
@@ -53,7 +53,7 @@ def ensure_ready() -> None:
     seed_recent(stamp.date().isoformat(), days=5)
     day_iso = yesterday_iso(demo_offset())
     existing = load_journal(day_iso)
-    if not existing or int(existing.get("version") or 0) < 2:
+    if not existing or int(existing.get("version") or 0) < JOURNAL_VERSION:
         run_morning(force=False)
     checkin_tick(stamp)
 
@@ -63,15 +63,15 @@ def run_morning(force: bool = False) -> dict[str, Any]:
     stamp = agent_now()
     day_iso = yesterday_iso(demo_offset())
     existing = load_journal(day_iso)
-    if existing and not force and int(existing.get("version") or 0) >= 2:
-        log_event("morning_skip", f"Journal for {day_iso} was already saved.")
+    if existing and not force and int(existing.get("version") or 0) >= JOURNAL_VERSION:
+        log_event("morning_skip", f"Yesterday's journal was already written.")
         existing["cached"] = True
         return existing
     journal = generate_journal(day_iso, force=True)
     mode = journal.get("mode_label") or journal.get("mode")
     log_event(
         "morning_write",
-        f"Wrote the {day_iso} journal for {PERSON_NAME} in {mode}.",
+        f"Wrote Lina's journal for {day_iso}.",
     )
     return journal
 
@@ -80,7 +80,7 @@ def maybe_run_morning() -> dict[str, Any] | None:
     stamp = agent_now()
     day_iso = yesterday_iso(demo_offset())
     existing = load_journal(day_iso)
-    if existing and int(existing.get("version") or 0) >= 2:
+    if existing and int(existing.get("version") or 0) >= JOURNAL_VERSION:
         return existing
     if stamp.hour < MORNING_HOUR and existing:
         return existing
@@ -94,9 +94,9 @@ def run_cycle() -> dict[str, Any]:
     checkin = checkin_tick(agent_now())
     asked = [check["label"] for check in checkin["checks"] if check["status"] == "asked"]
     if asked:
-        log_event("checkin_ask", "Asked if Lina is okay: " + ", ".join(asked))
+        log_event("checkin_ask", "Asked Lina if she is okay.")
     if checkin.get("handover"):
-        log_event("handover", "Prepared a locked family handover after three missed checks.")
+        log_event("handover", "Prepared a locked note for Jordan after three missed checks.")
     connection = discover()
     return {
         "now": isoformat(agent_now()),

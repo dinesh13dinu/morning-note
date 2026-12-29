@@ -6,7 +6,7 @@
     <title>Morning Note</title>
     <meta
       name="description"
-      content="A morning journal agent for a fictional person. All messages are made-up sample data."
+      content="A morning journal for a fictional person. Every message on this page is made up."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,14 +19,14 @@
   <body>
     <div class="page">
       <header class="top">
-        <p class="eyebrow">Hack-mas 2026 · Fly.io Sprite</p>
+        <p class="eyebrow">Hack-mas 2026, Fly.io Sprite</p>
         <h1>Morning Note</h1>
         <p class="lede">
-          Each morning the agent reads yesterday's sample messages and writes a short journal.
-          This page shows the note, where each detail came from, and a few past days.
+          Each morning, Morning Note reads yesterday's messages and writes a short journal.
+          This page shows that note, where each detail came from, and a few earlier days.
         </p>
-        <div class="banner" id="mode-banner">Checking agent mode…</div>
-        <p class="sample-flag">All names, messages, and journals on this page are made-up sample data.</p>
+        <div class="banner" id="mode-banner">Loading the journal</div>
+        <p class="sample-flag">Every name, message, and journal on this page is made up.</p>
       </header>
 
       <main>
@@ -36,7 +36,7 @@
               <p class="kicker" id="journal-date">Yesterday</p>
               <h2 id="today-heading">Yesterday's journal</h2>
             </div>
-            <button type="button" class="ghost" id="regen-btn">Rewrite journal</button>
+            <button type="button" class="ghost" id="regen-btn">Write it again</button>
           </div>
           <p class="muted" id="regen-note" hidden></p>
           <h3 id="journal-title">Loading…</h3>
@@ -46,34 +46,34 @@
         </section>
 
         <section class="card" aria-labelledby="past-heading">
-          <h2 id="past-heading">Past days</h2>
+          <h2 id="past-heading">Earlier days</h2>
           <div class="past" id="past-list"></div>
         </section>
 
         <section class="card" aria-labelledby="checkin-heading">
           <div class="card-head">
             <div>
-              <p class="kicker">Weekly demo</p>
+              <p class="kicker">A weekly check-in</p>
               <h2 id="checkin-heading">Are you okay?</h2>
             </div>
           </div>
           <p class="muted">
-            The agent asks Lina Park three times across the week. On this page you can try the demo.
-            Only if all three checks are missed does it prepare a locked handover for Jordan Park.
+            Three times a week, Morning Note asks Lina Park if she is okay.
+            You can try that here. If she misses all three checks, a locked note is prepared for Jordan Park.
           </p>
           <ol class="checks" id="check-list"></ol>
           <p class="status-line" id="checkin-status"></p>
           <div class="actions">
-            <button type="button" id="reply-btn">I am okay</button>
+            <button type="button" id="reply-btn">I'm okay</button>
             <button type="button" class="ghost" id="miss-btn">Miss this check</button>
-            <button type="button" class="ghost" id="advance-btn">Advance one day</button>
-            <button type="button" class="ghost" id="reset-btn">Reset week</button>
+            <button type="button" class="ghost" id="advance-btn">Skip ahead a day</button>
+            <button type="button" class="ghost" id="reset-btn">Start the week over</button>
           </div>
           <div class="handover" id="handover-box" hidden>
             <h3>Family handover</h3>
             <p id="handover-status"></p>
             <form id="unlock-form">
-              <label for="family-code">Sample family code</label>
+              <label for="family-code">Family code for this sample</label>
               <div class="unlock-row">
                 <input id="family-code" name="code" value="cedar-wharf" autocomplete="off" />
                 <button type="submit">Open handover</button>
@@ -84,13 +84,13 @@
         </section>
 
         <section class="card" aria-labelledby="log-heading">
-          <h2 id="log-heading">Agent log</h2>
+          <h2 id="log-heading">What happened</h2>
           <ul class="log" id="agent-log"></ul>
         </section>
       </main>
 
       <footer>
-        <p>A morning journal from made-up sample messages.</p>
+        <p>A morning journal built from made-up messages.</p>
       </footer>
     </div>
     <script src="/app.js"></script>

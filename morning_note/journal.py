@@ -17,7 +17,7 @@ from morning_note.connector import call_claude, discover
 from morning_note.sample_data import messages_for_iso
 from morning_note.store import path_for, read_json, write_json
 
-JOURNAL_VERSION = 2
+JOURNAL_VERSION = 3
 
 CHANNEL_LABEL = {
     "whatsapp": "WhatsApp",

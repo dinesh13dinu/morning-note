@@ -21,7 +21,7 @@ function setBanner(status, journal) {
   const banner = document.getElementById("mode-banner");
   const connection = status.connection || {};
   const live = Boolean(connection.available) && journal && journal.mode === "claude";
-  banner.textContent = live ? "Written with Claude" : "Offline sample mode";
+  banner.textContent = live ? "Written with Claude" : "Sample journal";
   banner.classList.toggle("offline", !live);
 }
 
@@ -43,7 +43,7 @@ function renderJournal(journal) {
     const row = document.createElement("div");
     row.className = "cite";
     const source = document.createElement("strong");
-    source.textContent = `${cite.channel_label || cite.channel} · ${cite.from || "sample"}`;
+    source.textContent = `${cite.channel_label || cite.channel}, ${cite.from || "sample"}`;
     const detail = document.createElement("div");
     detail.textContent = cite.detail || "";
     row.append(source, detail);
@@ -58,7 +58,7 @@ function renderPast(journals, selected) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = item.date === selected ? "active" : "";
-    button.textContent = `${item.date} · ${item.title}`;
+    button.textContent = `${item.date}, ${item.title}`;
     button.addEventListener("click", async () => {
       const journal = await api(`/api/journal/${item.date}`);
       state.selectedDate = item.date;
@@ -78,17 +78,18 @@ function renderCheckin(checkin) {
     left.innerHTML = `<strong>${check.label}</strong><div class="muted">${check.question}</div>`;
     const pill = document.createElement("span");
     pill.className = `pill ${check.status}`;
-    pill.textContent = check.status;
+    const labels = { pending: "Waiting", asked: "Asked", replied: "Answered", missed: "Missed" };
+    pill.textContent = labels[check.status] || check.status;
     item.append(left, pill);
     list.append(item);
   });
   const status = document.getElementById("checkin-status");
   if (checkin.week_ok) {
-    status.textContent = "Lina answered a check. No handover is needed this week.";
+    status.textContent = "Lina answered. No note for Jordan is needed this week.";
   } else if (checkin.handover) {
     status.textContent = checkin.handover.public_status;
   } else {
-    status.textContent = "The agent is watching the three weekly checks.";
+    status.textContent = "Morning Note is waiting on this week's three checks.";
   }
   const box = document.getElementById("handover-box");
   if (checkin.handover) {
@@ -105,7 +106,8 @@ function renderLog(entries) {
   list.innerHTML = "";
   (entries || []).slice().reverse().forEach((entry) => {
     const item = document.createElement("li");
-    item.textContent = `${entry.at}: ${entry.detail}`;
+    const when = String(entry.at || "").replace("T", " ").replace(/\+.*/, "");
+    item.textContent = `${when}. ${entry.detail}`;
     list.append(item);
   });
 }
@@ -119,7 +121,7 @@ async function refresh() {
   try {
     journal = await api("/api/journal/latest");
   } catch (error) {
-    journal = { title: "No journal yet", body: "The agent will write one after the morning run.", citations: [] };
+    journal = { title: "No journal yet", body: "The morning note will show up here once it is written.", citations: [] };
   }
   if (!state.selectedDate) {
     state.selectedDate = journal.date;
@@ -159,7 +161,7 @@ document.getElementById("regen-btn").addEventListener("click", () => {
     state.selectedDate = null;
     const note = document.getElementById("regen-note");
     note.hidden = false;
-    note.textContent = "The journal was rewritten.";
+    note.textContent = "The journal was written again.";
   });
 });
 

@@ -45,10 +45,10 @@ def check_regen(stamp: datetime | None = None) -> dict[str, Any]:
         if elapsed < REGEN_COOLDOWN_SECONDS:
             allowed = False
             wait_seconds = int(REGEN_COOLDOWN_SECONDS - elapsed)
-            reason = "Please wait before regenerating again."
+            reason = "Please wait a little before writing the journal again."
     if remaining_today <= 0:
         allowed = False
-        reason = "Daily regeneration limit reached."
+        reason = "The journal has already been rewritten enough times today."
         tomorrow = datetime.combine(stamp.date() + timedelta(days=1), datetime.min.time(), tzinfo=stamp.tzinfo)
         wait_seconds = max(wait_seconds, int((tomorrow - stamp).total_seconds()))
     return {

@@ -1,30 +1,30 @@
 # Morning Note
 
-Morning Note is a personal agent for Fly.io Hack-mas 2026. Each morning it reads a fictional person's sample messages from the day before and writes a short journal. A public page shows that journal, where each detail came from, and a few past days.
+Morning Note is a small personal agent for Fly.io Hack-mas 2026. Each morning it reads a fictional person's messages from the day before and writes a short journal. The public page shows that journal, where each detail came from, and a few earlier days.
 
-A small weekly demo sits under the journal. The agent asks if Lina Park is okay at three spread-out times. Only if all three checks are missed does it prepare a locked handover for Jordan Park.
+Under the journal there is a weekly check-in. Morning Note asks if Lina Park is okay at three times across the week. If she misses all three, it prepares a locked note for Jordan Park.
 
-Every name, message, and journal on this project is made-up sample data.
+Every name, message, and journal in this project is made up.
 
-## What the agent does
+## What it does
 
-1. Wakes on a schedule, or when the page is opened after sleep.
-2. Reads yesterday's sample WhatsApp, Instagram, and email messages.
-3. Writes a journal with Claude through a Sprites connector, or uses labeled offline sample mode if the connector is missing.
-4. Saves the journal to disk. Later page views read that copy and do not call the model.
-5. Runs the weekly check-in and, only after three misses, locks a family handover.
+1. It wakes on a schedule, or when someone opens the page after the Sprite has been asleep.
+2. It reads yesterday's sample WhatsApp, Instagram, and email messages.
+3. It writes the journal with Claude through a Sprites connector. If that connector is missing, it writes a clearly labeled sample journal instead.
+4. It saves the journal. Opening the page later shows the saved copy.
+5. It runs the weekly check-in, and only after three misses locks a note for the family.
 
-The agent decides and acts. It is not a static page.
+This is a working agent. It decides what to do, then does it.
 
 ## Cost
 
-The Fly account for this demo has a small credit and no card. To keep spend tiny:
+The Fly account for this demo has a small credit and no card, so the app stays cheap:
 
-- Journals are cached on the Sprite disk.
-- Opening the page never calls Claude.
-- Manual rewrite is limited to once every 15 minutes, and at most 3 times a day.
-- The Sprite sleeps when idle. One daily automation wakes it at 7:00 Asia/Dubai.
-- Claude calls use a short token limit and a small model by default (`claude-haiku-4-5`).
+- Journals are saved on the Sprite disk.
+- Opening the page does not call Claude.
+- Writing the journal again is limited to once every 15 minutes, and at most 3 times a day.
+- The Sprite sleeps when idle. One daily job wakes it at 7:00 Asia/Dubai.
+- Claude calls use a short reply limit and a small model by default (`claude-haiku-4-5`).
 
 ## Run locally
 
@@ -36,7 +36,7 @@ Python 3.11 or newer is enough. There are no extra packages.
 
 Then open [http://127.0.0.1:8080](http://127.0.0.1:8080).
 
-Without a Sprites connector the app starts in **Offline sample mode**. The banner on the page says so. Journals are still written from the sample messages, cached, and shown with sources.
+If the Sprite connector is not available, the app still runs. The banner says the journal is a sample written without Claude.
 
 Run tests:
 
@@ -49,22 +49,22 @@ python3 -m unittest discover -s tests -v
 Use one of these Sprites connectors. The key stays in the Fly organization. The Sprite never holds it.
 
 1. **Claude (linked billing)**  
-   Dashboard: your organization, then Sprites, then Connectors, then Add connector.  
+   In the Fly dashboard, open your organization, then Sprites, then Connectors, then Add connector.  
    Pick Claude (linked billing). An Admin or Billing member of the Claude organization approves the link. The Claude organization must pay Anthropic directly.
 
 2. **Anthropic (API key)**  
-   Same Connectors page. Pick Anthropic and store an Anthropic API key there.
+   On the same Connectors page, pick Anthropic and store an Anthropic API key there.
 
-Then grant this Sprite access. A connector with no access policy denies every Sprite. Name prefix `morning-note` is enough.
+Then give this Sprite access. A connector with no access policy denies every Sprite. The name prefix `morning-note` is enough.
 
-At runtime the agent finds the gateway in this order:
+When the app starts, it looks for the gateway in this order:
 
 1. `ANTHROPIC_BASE_URL`, `CLAUDE_GATEWAY_URL`, `SPRITES_CLAUDE_GATEWAY`, or `SPRITES_GATEWAY_URL`
 2. `sprite-env connectors find claude` or `anthropic`
 3. `http://sprite.internal/v1/gateway/list` on Sprites 2
 4. `https://api.sprites.dev/v1/gateway/list` on Sprites 1
 
-It then calls `POST {gateway_base_url}/v1/messages`. It does not send a real API key. Optional placeholder: `ANTHROPIC_API_KEY=sprites`.
+It then calls `POST {gateway_base_url}/v1/messages`. It does not send a real API key. If a library insists on a key, `ANTHROPIC_API_KEY=sprites` is only a placeholder.
 
 Useful settings:
 
@@ -75,9 +75,9 @@ Useful settings:
 | `MORNING_NOTE_HOUR` | `7` | Local hour for the morning write |
 | `CLAUDE_MODEL` | `claude-haiku-4-5` | Model name sent through the connector |
 | `CLAUDE_MAX_TOKENS` | `700` | Caps each journal call |
-| `REGEN_COOLDOWN_SECONDS` | `900` | Wait between manual rewrites |
-| `REGEN_DAILY_CAP` | `3` | Manual rewrites per day |
-| `FAMILY_UNLOCK_CODE` | `cedar-wharf` | Sample code for the locked handover |
+| `REGEN_COOLDOWN_SECONDS` | `900` | Wait between extra journal writes |
+| `REGEN_DAILY_CAP` | `3` | Extra journal writes per day |
+| `FAMILY_UNLOCK_CODE` | `cedar-wharf` | Sample code for the locked family note |
 
 Do not put API keys in this repository.
 
@@ -90,11 +90,13 @@ curl -L https://fly.io/install.sh | sh
 fly auth login
 ```
 
-Create the Sprite, copy the app, register the `http` service, make the URL public, and add the schedule:
+Create the Sprite, copy the app, register the `http` service, make the URL public, and add the daily schedule:
 
 ```bash
 ./deploy.sh
 ```
+
+The script uses the Fly org `dinesh-thangappan` unless you set `FLY_ORG`.
 
 The same steps by hand:
 
@@ -121,7 +123,7 @@ fly sprites automations create -o dinesh-thangappan morning-note morning-journal
   -- /bin/sh -c "cd /home/sprite/morning-note && python3 -m morning_note cycle"
 ```
 
-That one daily run writes the journal and updates the weekly check-in. Extra check-in automations are not needed.
+That one daily run writes the journal and updates the weekly check-in.
 
 Inside the Sprite you can confirm the connector:
 
@@ -130,16 +132,16 @@ sprite-env connectors find claude
 curl -sS http://sprite.internal/v1/gateway/list
 ```
 
-## Demo notes
+## Trying the page
 
-- Sample family unlock code: `cedar-wharf`
-- Use **Miss this check** three times to see the locked handover
-- Use **I am okay** on any check to keep the handover from being prepared
-- **Rewrite journal** is rate limited
+- The sample family code is `cedar-wharf`
+- Use **Miss this check** three times to see the locked family note
+- Use **I'm okay** on any check to keep that note from being prepared
+- **Write it again** can only be used a few times a day
 
 ## Project layout
 
-- `morning_note/` agent, journal, check-in, connector, and web server
-- `static/` public page
-- `tests/` journal, check-in, cache, connector, and rate limit tests
+- `morning_note/` the agent, journal, check-in, connector, and web server
+- `static/` the public page
+- `tests/` journal, check-in, saved copies, connector, and rewrite limit tests
 - `deploy.sh` Sprite deploy script
