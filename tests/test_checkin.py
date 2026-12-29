@@ -19,7 +19,7 @@ from morning_note.checkin import (
 )
 from tests.helpers import TempData
 
-TZ = ZoneInfo("America/Los_Angeles")
+TZ = ZoneInfo("Asia/Dubai")
 
 
 def stamp(text: str) -> datetime:

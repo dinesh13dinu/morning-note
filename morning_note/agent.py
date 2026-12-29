@@ -51,6 +51,10 @@ def read_log() -> list[dict[str, Any]]:
 def ensure_ready() -> None:
     stamp = agent_now()
     seed_recent(stamp.date().isoformat(), days=5)
+    day_iso = yesterday_iso(demo_offset())
+    existing = load_journal(day_iso)
+    if not existing or int(existing.get("version") or 0) < 2:
+        run_morning(force=False)
     checkin_tick(stamp)
 
 
@@ -59,8 +63,8 @@ def run_morning(force: bool = False) -> dict[str, Any]:
     stamp = agent_now()
     day_iso = yesterday_iso(demo_offset())
     existing = load_journal(day_iso)
-    if existing and not force:
-        log_event("morning_skip", f"Journal for {day_iso} was already cached.")
+    if existing and not force and int(existing.get("version") or 0) >= 2:
+        log_event("morning_skip", f"Journal for {day_iso} was already saved.")
         existing["cached"] = True
         return existing
     journal = generate_journal(day_iso, force=True)
@@ -74,11 +78,12 @@ def run_morning(force: bool = False) -> dict[str, Any]:
 
 def maybe_run_morning() -> dict[str, Any] | None:
     stamp = agent_now()
-    if stamp.hour < MORNING_HOUR:
-        return None
     day_iso = yesterday_iso(demo_offset())
-    if load_journal(day_iso):
-        return load_journal(day_iso)
+    existing = load_journal(day_iso)
+    if existing and int(existing.get("version") or 0) >= 2:
+        return existing
+    if stamp.hour < MORNING_HOUR and existing:
+        return existing
     return run_morning(force=False)
 
 
@@ -103,7 +108,7 @@ def run_cycle() -> dict[str, Any]:
             "available": connection.get("available"),
             "source": connection.get("source"),
             "label": connection.get("label")
-            or ("Claude via Sprites connector" if connection.get("available") else "Offline sample mode"),
+            or ("Written with Claude" if connection.get("available") else "Offline sample mode"),
         },
     }
 
@@ -127,7 +132,7 @@ def status() -> dict[str, Any]:
             "source": connection.get("source"),
             "provider": connection.get("provider"),
             "label": (
-                "Claude via Sprites connector"
+                "Written with Claude"
                 if connection.get("available")
                 else "Offline sample mode"
             ),

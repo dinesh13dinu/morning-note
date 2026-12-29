@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from morning_note.rate_limit import check_regen, record_regen
 from tests.helpers import TempData
 
-TZ = ZoneInfo("America/Los_Angeles")
+TZ = ZoneInfo("Asia/Dubai")
 
 
 class RateLimitTests(unittest.TestCase):

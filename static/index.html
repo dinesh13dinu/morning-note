@@ -38,9 +38,10 @@
             </div>
             <button type="button" class="ghost" id="regen-btn">Rewrite journal</button>
           </div>
-          <p class="muted" id="regen-note">Page views read the saved journal. They do not call the model.</p>
+          <p class="muted" id="regen-note" hidden></p>
           <h3 id="journal-title">Loading…</h3>
-          <p class="journal-body" id="journal-body"></p>
+          <div class="journal-body" id="journal-body"></div>
+          <h3 class="sources-heading">Where this came from</h3>
           <div class="citations" id="citations"></div>
         </section>
 
@@ -89,7 +90,7 @@
       </main>
 
       <footer>
-        <p>Morning Note runs on a schedule. It decides, writes, and caches. Sample data only.</p>
+        <p>A morning journal from made-up sample messages.</p>
       </footer>
     </div>
     <script src="/app.js"></script>

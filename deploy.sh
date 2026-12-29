@@ -3,22 +3,20 @@
 # Needs flyctl v0.5.34 or later, and `fly auth login` already done.
 set -euo pipefail
 
-ORG="${FLY_ORG:-}"
+ORG="${FLY_ORG:-dinesh-thangappan}"
 SPRITE="${SPRITE_NAME:-morning-note}"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REMOTE_DIR="/home/sprite/morning-note"
+TZ_NAME="${MORNING_NOTE_TZ:-Asia/Dubai}"
 
 if ! command -v fly >/dev/null 2>&1; then
   echo "Install flyctl first: curl -L https://fly.io/install.sh | sh"
   exit 1
 fi
 
-org_args=()
-if [[ -n "$ORG" ]]; then
-  org_args=(-o "$ORG")
-fi
+org_args=(-o "$ORG")
 
-echo "Creating Sprite ${SPRITE} if needed..."
+echo "Creating Sprite ${SPRITE} in ${ORG} if needed..."
 if ! fly sprites list "${org_args[@]}" 2>/dev/null | grep -q "$SPRITE"; then
   fly sprites create "${org_args[@]}" --skip-console "$SPRITE"
 fi
@@ -32,42 +30,23 @@ fly sprites exec "${org_args[@]}" -s "$SPRITE" --timeout 2m -- \
 
 echo "Registering the http service on port 8080..."
 fly sprites exec "${org_args[@]}" -s "$SPRITE" -- \
-  sprite-env service register http --port 8080 --protocol http --cwd "$REMOTE_DIR" -- \
+  sprite-env service register http --port 8080 --protocol http --cwd "$REMOTE_DIR" \
+  --env "MORNING_NOTE_TZ=${TZ_NAME}" -- \
   python3 -m morning_note.server
 
 echo "Making the URL public..."
 fly sprites config update "${org_args[@]}" "$SPRITE" --url-auth public
 
-echo "Scheduling the morning journal and weekly check-ins..."
+echo "Keeping a single daily automation to save credit..."
+for old in checkin-monday checkin-wednesday checkin-friday checkin-windows checkin-friday-close; do
+  fly sprites automations delete "${org_args[@]}" "$SPRITE" "$old" --yes >/dev/null 2>&1 || true
+done
+
+fly sprites automations delete "${org_args[@]}" "$SPRITE" morning-journal --yes >/dev/null 2>&1 || true
 fly sprites automations create "${org_args[@]}" "$SPRITE" morning-journal \
-  --cron "0 7 * * *" --timezone America/Los_Angeles \
+  --cron "0 7 * * *" --timezone "$TZ_NAME" \
   --exec --after sleep_if_woken --timeout 10m \
-  -- /bin/sh -c "cd $REMOTE_DIR && python3 -m morning_note cycle" || true
-
-fly sprites automations create "${org_args[@]}" "$SPRITE" checkin-monday \
-  --cron "0 10 * * 1" --timezone America/Los_Angeles \
-  --exec --after sleep_if_woken --timeout 5m \
-  -- /bin/sh -c "cd $REMOTE_DIR && python3 -m morning_note checkin" || true
-
-fly sprites automations create "${org_args[@]}" "$SPRITE" checkin-wednesday \
-  --cron "0 15 * * 3" --timezone America/Los_Angeles \
-  --exec --after sleep_if_woken --timeout 5m \
-  -- /bin/sh -c "cd $REMOTE_DIR && python3 -m morning_note checkin" || true
-
-fly sprites automations create "${org_args[@]}" "$SPRITE" checkin-friday \
-  --cron "0 19 * * 5" --timezone America/Los_Angeles \
-  --exec --after sleep_if_woken --timeout 5m \
-  -- /bin/sh -c "cd $REMOTE_DIR && python3 -m morning_note checkin" || true
-
-fly sprites automations create "${org_args[@]}" "$SPRITE" checkin-windows \
-  --cron "0 16,21 * * 1,3,5" --timezone America/Los_Angeles \
-  --exec --after sleep_if_woken --timeout 5m \
-  -- /bin/sh -c "cd $REMOTE_DIR && python3 -m morning_note checkin" || true
-
-fly sprites automations create "${org_args[@]}" "$SPRITE" checkin-friday-close \
-  --cron "5 1 * * 6" --timezone America/Los_Angeles \
-  --exec --after sleep_if_woken --timeout 5m \
-  -- /bin/sh -c "cd $REMOTE_DIR && python3 -m morning_note checkin" || true
+  -- /bin/sh -c "cd $REMOTE_DIR && python3 -m morning_note cycle"
 
 echo
 echo "Sprite URL:"

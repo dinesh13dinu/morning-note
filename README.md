@@ -23,7 +23,7 @@ The Fly account for this demo has a small credit and no card. To keep spend tiny
 - Journals are cached on the Sprite disk.
 - Opening the page never calls Claude.
 - Manual rewrite is limited to once every 15 minutes, and at most 3 times a day.
-- The Sprite sleeps when idle. Automations wake it for the morning write and the check-ins.
+- The Sprite sleeps when idle. One daily automation wakes it at 7:00 Asia/Dubai.
 - Claude calls use a short token limit and a small model by default (`claude-haiku-4-5`).
 
 ## Run locally
@@ -71,7 +71,7 @@ Useful settings:
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `8080` | HTTP port for the Sprite `http` service |
-| `MORNING_NOTE_TZ` | `America/Los_Angeles` | Journal and check-in clock |
+| `MORNING_NOTE_TZ` | `Asia/Dubai` | Journal and check-in clock |
 | `MORNING_NOTE_HOUR` | `7` | Local hour for the morning write |
 | `CLAUDE_MODEL` | `claude-haiku-4-5` | Model name sent through the connector |
 | `CLAUDE_MAX_TOKENS` | `700` | Caps each journal call |
@@ -99,14 +99,15 @@ Create the Sprite, copy the app, register the `http` service, make the URL publi
 The same steps by hand:
 
 ```bash
-fly sprites create --skip-console morning-note
-fly sprites exec -s morning-note -- mkdir -p /home/sprite/morning-note
+fly sprites create -o dinesh-thangappan --skip-console morning-note
+fly sprites exec -o dinesh-thangappan -s morning-note -- mkdir -p /home/sprite/morning-note
 # copy this repository into /home/sprite/morning-note
-fly sprites exec -s morning-note -- \
+fly sprites exec -o dinesh-thangappan -s morning-note -- \
   sprite-env service register http --port 8080 --protocol http \
-  --cwd /home/sprite/morning-note -- python3 -m morning_note.server
-fly sprites config update morning-note --url-auth public
-fly sprites url -s morning-note
+  --cwd /home/sprite/morning-note --env MORNING_NOTE_TZ=Asia/Dubai -- \
+  python3 -m morning_note.server
+fly sprites config update -o dinesh-thangappan morning-note --url-auth public
+fly sprites url -o dinesh-thangappan -s morning-note
 ```
 
 A service named `http` is the Sprite's main web server. It must listen on `0.0.0.0` and port `8080`. The URL stays private until `--url-auth public`.
@@ -114,13 +115,13 @@ A service named `http` is the Sprite's main web server. It must listen on `0.0.0
 Schedule the agent so a sleeping Sprite still wakes:
 
 ```bash
-fly sprites automations create morning-note morning-journal \
-  --cron "0 7 * * *" --timezone America/Los_Angeles \
+fly sprites automations create -o dinesh-thangappan morning-note morning-journal \
+  --cron "0 7 * * *" --timezone Asia/Dubai \
   --exec --after sleep_if_woken --timeout 10m \
   -- /bin/sh -c "cd /home/sprite/morning-note && python3 -m morning_note cycle"
 ```
 
-Add the Monday, Wednesday, and Friday check-in automations the same way `deploy.sh` does.
+That one daily run writes the journal and updates the weekly check-in. Extra check-in automations are not needed.
 
 Inside the Sprite you can confirm the connector:
 

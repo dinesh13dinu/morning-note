@@ -12,7 +12,7 @@ DATA_DIR = Path(os.environ.get("MORNING_NOTE_DATA", ROOT / "data"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8080"))
 
-TIMEZONE = os.environ.get("MORNING_NOTE_TZ", "America/Los_Angeles")
+TIMEZONE = os.environ.get("MORNING_NOTE_TZ", "Asia/Dubai")
 MORNING_HOUR = int(os.environ.get("MORNING_NOTE_HOUR", "7"))
 
 # Cheap default. Override with CLAUDE_MODEL if needed.

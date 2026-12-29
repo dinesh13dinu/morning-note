@@ -17,17 +17,26 @@ async function api(path, options) {
   return data;
 }
 
-function setBanner(status) {
+function setBanner(status, journal) {
   const banner = document.getElementById("mode-banner");
   const connection = status.connection || {};
-  banner.textContent = connection.label || "Offline sample mode";
-  banner.classList.toggle("offline", !connection.available);
+  const live = Boolean(connection.available) && journal && journal.mode === "claude";
+  banner.textContent = live ? "Written with Claude" : "Offline sample mode";
+  banner.classList.toggle("offline", !live);
 }
 
 function renderJournal(journal) {
   document.getElementById("journal-date").textContent = journal.date || "Yesterday";
   document.getElementById("journal-title").textContent = journal.title || "Morning note";
-  document.getElementById("journal-body").textContent = journal.body || "";
+  const body = document.getElementById("journal-body");
+  body.innerHTML = "";
+  String(journal.body || "")
+    .split(/\n\n+/)
+    .forEach((paragraph) => {
+      const p = document.createElement("p");
+      p.textContent = paragraph.trim();
+      if (p.textContent) body.append(p);
+    });
   const box = document.getElementById("citations");
   box.innerHTML = "";
   (journal.citations || []).forEach((cite) => {
@@ -103,7 +112,6 @@ function renderLog(entries) {
 
 async function refresh() {
   const status = await api("/api/status");
-  setBanner(status);
   renderLog(status.log || []);
   const journalsPayload = await api("/api/journals");
   const journals = journalsPayload.journals || [];
@@ -123,6 +131,7 @@ async function refresh() {
       state.selectedDate = journal.date;
     }
   }
+  setBanner(status, journal);
   renderJournal(journal);
   renderPast(journals, state.selectedDate);
   const checkin = await api("/api/checkin");
@@ -137,6 +146,7 @@ async function withButton(id, work) {
     await refresh();
   } catch (error) {
     const note = document.getElementById("regen-note");
+    note.hidden = false;
     note.textContent = error.payload?.error || error.message;
   } finally {
     button.disabled = false;
@@ -147,8 +157,9 @@ document.getElementById("regen-btn").addEventListener("click", () => {
   withButton("regen-btn", async () => {
     await api("/api/regenerate", { method: "POST", body: "{}" });
     state.selectedDate = null;
-    document.getElementById("regen-note").textContent =
-      "Journal rewritten and saved. Later page views will read this copy.";
+    const note = document.getElementById("regen-note");
+    note.hidden = false;
+    note.textContent = "The journal was rewritten.";
   });
 });
 

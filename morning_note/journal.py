@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from typing import Any
 
 from morning_note.clock import isoformat, now
 from morning_note.config import (
-    CLAUDE_FALLBACK_MODELS,
     CLAUDE_MAX_TOKENS,
     CLAUDE_MODEL,
     PERSON_NAME,
@@ -17,10 +17,81 @@ from morning_note.connector import call_claude, discover
 from morning_note.sample_data import messages_for_iso
 from morning_note.store import path_for, read_json, write_json
 
+JOURNAL_VERSION = 2
+
 CHANNEL_LABEL = {
     "whatsapp": "WhatsApp",
     "instagram": "Instagram",
     "email": "Email",
+}
+
+# First-person fallback entries, keyed by weekday. Monday is 1.
+OFFLINE_ENTRIES: dict[int, dict[str, str]] = {
+    1: {
+        "title": "Fog over the harbor",
+        "body": (
+            "Noah asked if I wanted to walk the harbor at six. The tide was low, "
+            "and the heron was back by the pier. I brought the thermos. The evening "
+            "was quiet, and I needed that.\n\n"
+            "Later I posted the fog over Cedar Wharf. Amira asked me to look at the "
+            "garden notes before noon, and the library wrote that my hold is ready."
+        ),
+    },
+    2: {
+        "title": "Soup at Jordan's",
+        "body": (
+            "Jordan said soup was on the stove if I wanted to stop by after work. "
+            "No pressure, just an open door. I told them I would come. It had been "
+            "a long day, and I was okay.\n\n"
+            "Noah tagged me in a night market story, all lanterns and rain on the "
+            "awning. Amira wrote that the garden notes helped, and the bed map is clear now."
+        ),
+    },
+    3: {
+        "title": "A book on the ferry",
+        "body": (
+            "I picked up the library hold and read on the ferry bench. The wind "
+            "smelled like salt, and I stayed with chapter four longer than I meant to.\n\n"
+            "I posted the bench and the closed book. Harbor Clinic reminded me about "
+            "Friday's visit, and I wrote back to confirm."
+        ),
+    },
+    4: {
+        "title": "Warm bread after the clinic",
+        "body": (
+            "Noah left a loaf at my door while the bread was still warm. I found it "
+            "after the clinic and ate half with honey.\n\n"
+            "Amira shared a photo of the finished garden beds and said I had mapped "
+            "every row. The clinic wrote that the visit is done, and I can rest easy until next year."
+        ),
+    },
+    5: {
+        "title": "Rain on the garden map",
+        "body": (
+            "Jordan asked about a movie on the porch Saturday and offered to bring "
+            "the projector. I posted the garden map after the rain. The ink ran a little, "
+            "but the rows were still true.\n\n"
+            "The library wrote to thank me for bringing the book back."
+        ),
+    },
+    6: {
+        "title": "A quiet night on the porch",
+        "body": (
+            "The porch movie was perfect. I fell asleep before the credits. Jordan "
+            "said I needed the rest, and to call if the quiet gets heavy.\n\n"
+            "Noah posted two mugs, one blanket, and the credits rolling. Amira asked "
+            "if I wanted the first garden bed on Sunday morning."
+        ),
+    },
+    7: {
+        "title": "Morning in the garden",
+        "body": (
+            "I took the first bed and met Amira at eight with gloves. The soil was "
+            "damp, and the work felt good.\n\n"
+            "I posted the muddy gloves on the fence. Amira wrote back that the bed "
+            "looks ready for seed."
+        ),
+    },
 }
 
 
@@ -52,42 +123,46 @@ def _channel_label(channel: str) -> str:
     return CHANNEL_LABEL.get(channel, channel.title())
 
 
-def offline_journal(day_iso: str, messages: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    """Compose a journal from sample messages without calling a model."""
-    messages = messages if messages is not None else messages_for_iso(day_iso)
+def _weekday_key(day_iso: str) -> int:
+    year, month, day = (int(part) for part in day_iso.split("-"))
+    return date(year, month, day).weekday() + 1
+
+
+def _citations_for(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     citations = []
-    sentences = []
     for item in messages:
-        channel = _channel_label(item["channel"])
-        sender = item["from"]
-        text = item["text"].strip()
-        sentences.append(f"{sender} wrote on {channel}: {text}")
         citations.append(
             {
-                "detail": text,
+                "detail": item["text"].strip(),
                 "channel": item["channel"],
-                "channel_label": channel,
-                "from": sender,
+                "channel_label": _channel_label(item["channel"]),
+                "from": item["from"],
                 "message_id": item["id"],
                 "sample": True,
             }
         )
+    return citations
 
+
+def offline_journal(day_iso: str, messages: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Compose a warm first-person journal without calling a model."""
+    messages = messages if messages is not None else messages_for_iso(day_iso)
+    entry = OFFLINE_ENTRIES.get(_weekday_key(day_iso), None)
     if not messages:
-        body = (
-            f"{PERSON_NAME} had a quiet day with no sample messages. "
-            "The agent still opened the journal and noted the silence."
-        )
         title = "A quiet day"
+        body = "The day was quiet. I kept to myself and let the evening come in slowly."
+    elif entry:
+        title = entry["title"]
+        body = entry["body"]
     else:
-        title = _offline_title(messages)
-        body = _offline_body(messages)
+        title = "A small day"
+        body = "I kept a short note of the day and left the rest for morning."
 
     return {
         "date": day_iso,
         "title": title,
         "body": body,
-        "citations": citations,
+        "citations": _citations_for(messages),
         "message_count": len(messages),
         "mode": "offline",
         "mode_label": "Offline sample mode",
@@ -95,67 +170,22 @@ def offline_journal(day_iso: str, messages: list[dict[str, Any]] | None = None) 
         "person": PERSON_NAME,
         "generated_at": isoformat(now()),
         "cached": True,
+        "version": JOURNAL_VERSION,
     }
-
-
-def _offline_body(messages: list[dict[str, Any]]) -> str:
-    channels = []
-    for item in messages:
-        label = _channel_label(item["channel"])
-        if label not in channels:
-            channels.append(label)
-    channel_text = ", ".join(channels[:-1]) + (" and " + channels[-1] if len(channels) > 1 else channels[0])
-    sentences = [
-        f"Made-up sample journal for {PERSON_NAME}.",
-        f"The agent read {len(messages)} sample messages from {channel_text}.",
-    ]
-    for item in messages:
-        sender = item["from"].replace(" (sample)", "")
-        text = item["text"].strip()
-        if text[-1:] not in ".!?":
-            text += "."
-        if item["channel"] == "email":
-            sentences.append(f"On email, {sender} wrote: {text}")
-        elif item["channel"] == "instagram":
-            sentences.append(f"On Instagram, {sender} shared: {text}")
-        else:
-            sentences.append(f"{sender} said on WhatsApp: {text}")
-    sentences.append("Each citation below points back to the sample message it came from.")
-    return " ".join(sentences)
-
-
-def _offline_title(messages: list[dict[str, Any]]) -> str:
-    blob = " ".join(item["text"].lower() for item in messages)
-    if "heron" in blob or "tide" in blob:
-        return "Fog, a heron, and a slow evening"
-    if "soup" in blob:
-        return "Soup on the stove"
-    if "ferry" in blob or "library hold" in blob or "chapter four" in blob:
-        return "A library hold and the ferry bench"
-    if "clinic" in blob or "warm" in blob and "bread" in blob:
-        return "A clinic morning and warm bread"
-    if "projector" in blob or "movie night" in blob:
-        return "Rain on the garden map"
-    if "porch" in blob or "credits" in blob:
-        return "Porch light and an early sleep"
-    if "gloves" in blob or "first bed" in blob or "soil" in blob:
-        return "Sunday soil and good tired"
-    if "garden" in blob:
-        return "Garden notes before noon"
-    return "Notes from a sample day"
 
 
 def _prompt(day_iso: str, messages: list[dict[str, Any]]) -> str:
     packed = json.dumps(messages, indent=2)
-    return f"""You write a short morning journal for a fictional person.
+    return f"""You write a short morning journal as Lina Park, a fictional person.
 
 Rules:
+- Write in the first person, warm and plain.
 - Use only the sample messages below. Do not invent events.
-- Write in simple plain English.
-- Keep the journal to 2 or 3 short paragraphs.
+- Keep the journal to 2 short paragraphs.
+- Do not mention that you are an agent, a model, or a sample.
 - Do not use em dashes.
-- Label the journal as made-up sample data.
 - Return JSON only, with keys: title, body, citations.
+- title should be short and natural, like a diary heading.
 - citations is a list of objects with keys: detail, channel, from, message_id.
 - Each citation must point at one sample message.
 
@@ -183,36 +213,21 @@ def _parse_model_json(text: str) -> dict[str, Any]:
     return payload
 
 
+def _clean_text(value: str) -> str:
+    return value.replace("\u2014", ",").replace("\u2013", ",").strip()
+
+
 def claude_journal(
     day_iso: str,
     messages: list[dict[str, Any]],
     connection: dict[str, Any],
 ) -> dict[str, Any]:
-    prompt = _prompt(day_iso, messages)
-    models = []
-    for name in (CLAUDE_MODEL, *CLAUDE_FALLBACK_MODELS):
-        if name not in models:
-            models.append(name)
-    last_error: Exception | None = None
-    raw = ""
-    used_model = models[0]
-    for model in models:
-        try:
-            raw = call_claude(
-                connection["gateway_base_url"],
-                prompt,
-                model=model,
-                max_tokens=CLAUDE_MAX_TOKENS,
-            )
-            used_model = model
-            last_error = None
-            break
-        except Exception as exc:  # noqa: BLE001 - try the next cheap model
-            last_error = exc
-            continue
-    if last_error is not None:
-        raise last_error
-
+    raw = call_claude(
+        connection["gateway_base_url"],
+        _prompt(day_iso, messages),
+        model=CLAUDE_MODEL,
+        max_tokens=CLAUDE_MAX_TOKENS,
+    )
     parsed = _parse_model_json(raw)
     citations = parsed.get("citations") or []
     clean_citations = []
@@ -234,37 +249,43 @@ def claude_journal(
             }
         )
     if not clean_citations:
-        clean_citations = offline_journal(day_iso, messages)["citations"]
+        clean_citations = _citations_for(messages)
 
-    title = str(parsed.get("title") or "Morning note").replace("\u2014", ",").replace("\u2013", ",")
-    body = str(parsed.get("body") or "").replace("\u2014", ",").replace("\u2013", ",")
-    if "sample" not in body.lower():
-        body = "Made-up sample journal. " + body
+    title = _clean_text(str(parsed.get("title") or "Morning note"))
+    body = _clean_text(str(parsed.get("body") or ""))
+    if not body:
+        raise RuntimeError("Claude returned an empty journal.")
 
     return {
         "date": day_iso,
-        "title": title,
+        "title": title or "Morning note",
         "body": body,
         "citations": clean_citations,
         "message_count": len(messages),
         "mode": "claude",
-        "mode_label": "Claude via Sprites connector",
-        "model": used_model,
+        "mode_label": "Written with Claude",
+        "model": CLAUDE_MODEL,
         "sample": True,
         "person": PERSON_NAME,
         "generated_at": isoformat(now()),
         "cached": True,
+        "version": JOURNAL_VERSION,
         "connector_source": connection.get("source"),
     }
 
 
+def _needs_refresh(cached: dict[str, Any] | None) -> bool:
+    if not cached:
+        return True
+    return int(cached.get("version") or 0) < JOURNAL_VERSION
+
+
 def generate_journal(day_iso: str, force: bool = False) -> dict[str, Any]:
     """Return a cached journal, or write one. Page views should call load, not this."""
-    if not force:
-        cached = load_journal(day_iso)
-        if cached:
-            cached["cached"] = True
-            return cached
+    cached = load_journal(day_iso)
+    if not force and cached and not _needs_refresh(cached):
+        cached["cached"] = True
+        return cached
 
     messages = messages_for_iso(day_iso)
     connection = discover()
@@ -274,18 +295,20 @@ def generate_journal(day_iso: str, force: bool = False) -> dict[str, Any]:
             journal = claude_journal(day_iso, messages, connection)
         except Exception as exc:  # noqa: BLE001 - keep the demo running
             journal = offline_journal(day_iso, messages)
-            journal["fallback_reason"] = f"Claude connector call failed: {exc}"
+            journal["fallback_reason"] = "Claude was unavailable, so a sample journal was used."
+            journal["fallback_detail"] = str(exc)
             journal["mode"] = "offline"
             journal["mode_label"] = "Offline sample mode"
     else:
         journal = offline_journal(day_iso, messages)
     journal["cached"] = True
+    journal["version"] = JOURNAL_VERSION
     return save_journal(journal)
 
 
 def seed_recent(today_iso: str, days: int = 5) -> list[dict[str, Any]]:
     """Fill past days from sample messages so the page is useful on first boot."""
-    from datetime import date, timedelta
+    from datetime import timedelta
 
     year, month, day = (int(part) for part in today_iso.split("-"))
     today = date(year, month, day)
@@ -294,7 +317,7 @@ def seed_recent(today_iso: str, days: int = 5) -> list[dict[str, Any]]:
     for offset in range(2, days + 2):
         day_iso = (today - timedelta(days=offset)).isoformat()
         existing = load_journal(day_iso)
-        if existing:
+        if existing and not _needs_refresh(existing):
             written.append(existing)
             continue
         journal = offline_journal(day_iso)
