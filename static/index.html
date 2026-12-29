@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Morning Note</title>
+    <meta
+      name="description"
+      content="A morning journal agent for a fictional person. All messages are made-up sample data."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <p class="eyebrow">Hack-mas 2026 · Fly.io Sprite</p>
+        <h1>Morning Note</h1>
+        <p class="lede">
+          Each morning the agent reads yesterday's sample messages and writes a short journal.
+          This page shows the note, where each detail came from, and a few past days.
+        </p>
+        <div class="banner" id="mode-banner">Checking agent mode…</div>
+        <p class="sample-flag">All names, messages, and journals on this page are made-up sample data.</p>
+      </header>
+
+      <main>
+        <section class="card journal" aria-labelledby="today-heading">
+          <div class="card-head">
+            <div>
+              <p class="kicker" id="journal-date">Yesterday</p>
+              <h2 id="today-heading">Yesterday's journal</h2>
+            </div>
+            <button type="button" class="ghost" id="regen-btn">Rewrite journal</button>
+          </div>
+          <p class="muted" id="regen-note">Page views read the saved journal. They do not call the model.</p>
+          <h3 id="journal-title">Loading…</h3>
+          <p class="journal-body" id="journal-body"></p>
+          <div class="citations" id="citations"></div>
+        </section>
+
+        <section class="card" aria-labelledby="past-heading">
+          <h2 id="past-heading">Past days</h2>
+          <div class="past" id="past-list"></div>
+        </section>
+
+        <section class="card" aria-labelledby="checkin-heading">
+          <div class="card-head">
+            <div>
+              <p class="kicker">Weekly demo</p>
+              <h2 id="checkin-heading">Are you okay?</h2>
+            </div>
+          </div>
+          <p class="muted">
+            The agent asks Lina Park three times across the week. On this page you can try the demo.
+            Only if all three checks are missed does it prepare a locked handover for Jordan Park.
+          </p>
+          <ol class="checks" id="check-list"></ol>
+          <p class="status-line" id="checkin-status"></p>
+          <div class="actions">
+            <button type="button" id="reply-btn">I am okay</button>
+            <button type="button" class="ghost" id="miss-btn">Miss this check</button>
+            <button type="button" class="ghost" id="advance-btn">Advance one day</button>
+            <button type="button" class="ghost" id="reset-btn">Reset week</button>
+          </div>
+          <div class="handover" id="handover-box" hidden>
+            <h3>Family handover</h3>
+            <p id="handover-status"></p>
+            <form id="unlock-form">
+              <label for="family-code">Sample family code</label>
+              <div class="unlock-row">
+                <input id="family-code" name="code" value="cedar-wharf" autocomplete="off" />
+                <button type="submit">Open handover</button>
+              </div>
+            </form>
+            <pre id="handover-note" hidden></pre>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="log-heading">
+          <h2 id="log-heading">Agent log</h2>
+          <ul class="log" id="agent-log"></ul>
+        </section>
+      </main>
+
+      <footer>
+        <p>Morning Note runs on a schedule. It decides, writes, and caches. Sample data only.</p>
+      </footer>
+    </div>
+    <script src="/app.js"></script>
+  </body>
+</html>
